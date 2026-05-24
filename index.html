@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>For You ❤️</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400;1,600&display=swap" rel="stylesheet">
+<script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        rose: { 950:'#1a0a10', 900:'#2d0a1a', 800:'#4a1030', 700:'#6b1747' },
+        blush: { 50:'#fff0f3', 100:'#ffe0e6', 200:'#ffc2d1', 300:'#ff8fab', 400:'#f76d8e', 500:'#e63970', 600:'#c2185b' },
+        gold: { 400:'#f5c542' }
+      },
+      fontFamily: { sans:['Inter','sans-serif'], serif:['Playfair Display','serif'] }
+    }
+  }
+}
+</script>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  ::selection{background:rgba(230,57,112,.3);color:#ffc2d1}
+  ::-webkit-scrollbar{width:6px}
+  ::-webkit-scrollbar-track{background:#0A0A0A}
+  ::-webkit-scrollbar-thumb{background:#4a1030;border-radius:3px}
+  ::-webkit-scrollbar-thumb:hover{background:#6b1747}
+  body{background:#0A0A0A;font-family:'Inter',sans-serif;overflow-x:hidden}
+
+  /* ─── Envelope Scene ─── */
+  #envelope-scene{
+    position:fixed;inset:0;z-index:100;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    background:#0A0A0A;
+    transition:opacity 1s ease,transform 1s ease;
+  }
+  #envelope-scene.fade-out{opacity:0;transform:scale(1.1);pointer-events:none}
+
+  .envelope-wrapper{
+    position:relative;width:320px;height:220px;cursor:pointer;perspective:1000px;
+  }
+  @media(min-width:640px){.envelope-wrapper{width:420px;height:280px}}
+
+  /* Envelope back (V-shape visible inside) */
+  .envelope-back{
+    position:absolute;inset:0;z-index:1;
+    border-radius:16px;overflow:hidden;
+  }
+  .envelope-back::before{
+    content:'';position:absolute;top:0;left:0;right:0;height:55%;
+    background:linear-gradient(135deg,#2d0a1a,#4a1030);
+    clip-path:polygon(0 0,50% 80%,100% 0);
+    border-radius:16px 16px 0 0;
+  }
+
+  /* Letter — starts behind body (z:0), jumps to z:5 after delay */
+  .letter{
+    position:absolute;width:85%;left:7.5%;
+    bottom:8%;z-index:0;
+    background:#fff0f3;border-radius:10px;
+    padding:24px 20px;
+    box-shadow:0 4px 20px rgba(0,0,0,.25);
+    transition:transform 1s cubic-bezier(.4,0,.2,1) .75s,
+               z-index 0s .75s;
+  }
+  @media(min-width:640px){.letter{padding:30px 28px}}
+  .envelope-wrapper.opened .letter{
+    transform:translateY(-130%);z-index:5;
+  }
+  @media(min-width:640px){.envelope-wrapper.opened .letter{transform:translateY(-150%)}}
+  .letter p{
+    font-family:'Playfair Display',serif;font-style:italic;
+    color:#4a1030;font-size:13px;line-height:1.75;
+  }
+  @media(min-width:640px){.letter p{font-size:15px}}
+
+  /* Envelope body (front face) */
+  .envelope-body{
+    position:absolute;inset:0;z-index:3;border-radius:16px;
+    background:linear-gradient(135deg,#f76d8e 0%,#e63970 50%,#c2185b 100%);
+    box-shadow:0 25px 60px rgba(230,57,112,.3),0 0 80px rgba(230,57,112,.1);
+  }
+
+  /* Envelope flap (top triangle that opens) */
+  .envelope-flap{
+    position:absolute;top:0;left:0;right:0;height:52%;z-index:4;
+    background:linear-gradient(135deg,#ff8fab 0%,#f76d8e 100%);
+    clip-path:polygon(0 0,50% 100%,100% 0);border-radius:16px 16px 0 0;
+    transform-origin:top center;
+    transition:transform .7s cubic-bezier(.4,0,.2,1);
+  }
+  .envelope-wrapper.opened .envelope-flap{transform:rotateX(180deg)}
+
+  /* Heart seal */
+  .heart-seal{
+    position:absolute;top:26%;left:50%;transform:translate(-50%,-50%);
+    z-index:6;font-size:36px;
+    filter:drop-shadow(0 4px 12px rgba(0,0,0,.3));
+    transition:opacity .3s ease,transform .3s ease;
+  }
+  .envelope-wrapper.opened .heart-seal{opacity:0;transform:translate(-50%,-50%) scale(0)}
+
+  .tap-hint{
+    margin-top:32px;color:#ff8fab;font-size:14px;
+    letter-spacing:.15em;text-transform:uppercase;
+    animation:pulse-hint 2s ease-in-out infinite;
+  }
+  @keyframes pulse-hint{
+    0%,100%{opacity:.5;transform:translateY(0)}
+    50%{opacity:1;transform:translateY(-4px)}
+  }
+
+  /* ─── Floating Hearts ─── */
+  .floating-hearts{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+  .floating-hearts .fh{
+    position:absolute;bottom:-20px;
+    color:rgba(230,57,112,.15);
+    animation:float-up linear infinite;
+  }
+  @keyframes float-up{
+    0%{transform:translateY(0) rotate(0deg) scale(1);opacity:0}
+    10%{opacity:1}90%{opacity:1}
+    100%{transform:translateY(-110vh) rotate(360deg) scale(.5);opacity:0}
+  }
+
+  /* ─── Main Content ─── */
+  #main-content{opacity:0;transition:opacity 1.5s ease .5s}
+  #main-content.visible{opacity:1}
+
+  .romantic-divider{display:flex;align-items:center;justify-content:center;gap:16px;padding:40px 0}
+  .romantic-divider .line{width:80px;height:1px;background:linear-gradient(to right,transparent,#e63970,transparent)}
+  .romantic-divider iconify-icon{color:#e63970;font-size:20px}
+
+  .photo-card{
+    position:relative;overflow:hidden;border-radius:16px;
+    border:1px solid rgba(255,255,255,.05);transition:all .5s ease;
+  }
+  .photo-card:hover{
+    border-color:rgba(230,57,112,.3);
+    box-shadow:0 20px 40px rgba(230,57,112,.15);transform:translateY(-4px);
+  }
+  .photo-card img{
+    width:100%;height:100%;object-fit:cover;
+    filter:grayscale(30%) brightness(.85);transition:all .7s ease;
+  }
+  .photo-card:hover img{filter:grayscale(0%) brightness(1);transform:scale(1.05)}
+  .photo-card .overlay{
+    position:absolute;inset:0;
+    background:linear-gradient(to top,rgba(10,10,10,.8) 0%,transparent 50%);
+    display:flex;align-items:flex-end;padding:24px;
+  }
+
+  .glow-text{text-shadow:0 0 20px rgba(230,57,112,.4),0 0 60px rgba(230,57,112,.15)}
+
+  .reason-card{
+    background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.05);
+    border-radius:16px;padding:32px;transition:all .5s ease;position:relative;overflow:hidden;
+  }
+  .reason-card::before{
+    content:'';position:absolute;inset:0;
+    background:linear-gradient(135deg,rgba(230,57,112,.05) 0%,transparent 50%);
+    opacity:0;transition:opacity .5s ease;
+  }
+  .reason-card:hover::before{opacity:1}
+  .reason-card:hover{
+    border-color:rgba(230,57,112,.2);transform:translateY(-4px);
+    box-shadow:0 10px 30px rgba(230,57,112,.1);
+  }
+
+  .proposal-btn{
+    display:inline-flex;align-items:center;gap:12px;
+    padding:18px 48px;
+    background:linear-gradient(135deg,#e63970,#c2185b);color:white;
+    font-family:'Playfair Display',serif;font-size:18px;
+    border:none;border-radius:50px;cursor:pointer;
+    transition:all .3s ease;
+    box-shadow:0 8px 30px rgba(230,57,112,.4);
+    position:relative;overflow:hidden;
+  }
+  .proposal-btn:hover{transform:translateY(-2px);box-shadow:0 12px 40px rgba(230,57,112,.5)}
+  .proposal-btn::after{
+    content:'';position:absolute;inset:0;
+    background:linear-gradient(135deg,transparent 30%,rgba(255,255,255,.15) 50%,transparent 70%);
+    transform:translateX(-100%);transition:transform .6s ease;
+  }
+  .proposal-btn:hover::after{transform:translateX(100%)}
+
+  #celebration{
+    position:fixed;inset:0;z-index:200;
+    background:rgba(10,10,10,.95);
+    display:none;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;padding:24px;
+  }
+  #celebration.active{display:flex}
+  .confetti-piece{
+    position:absolute;border-radius:2px;
+    animation:confetti-fall linear forwards;
+  }
+  @keyframes confetti-fall{
+    0%{transform:translateY(-100vh) rotate(0deg);opacity:1}
+    100%{transform:translateY(100vh) rotate(720deg);opacity:0}
+  }
+
+  .fade-section{opacity:0;transform:translateY(40px);transition:opacity .8s ease,transform .8s ease}
+  .fade-section.in-view{opacity:1;transform:translateY(0)}
+</style>
+</head>
+<body class="text-white antialiased">
+
+<!-- ═══ FLOATING HEARTS ═══ -->
+<div class="floating-hearts" id="floatingHearts"></div>
+
+<!-- ═══ ENVELOPE SCENE ═══ -->
+<div id="envelope-scene">
+  <div class="text-center mb-10">
+    <p class="text-blush-300/60 text-sm tracking-[0.2em] uppercase mb-3">Something special for you</p>
+    <h1 class="font-serif text-3xl sm:text-5xl text-blush-200 glow-text">You Have a Letter</h1>
+  </div>
+
+  <div class="envelope-wrapper" id="envelope" onclick="openEnvelope()">
+    <!-- Back (inner V) -->
+    <div class="envelope-back"></div>
+    <!-- Letter (z-index swaps from 0→5 when opened) -->
+    <div class="letter">
+      <p>My dearest, from the moment you walked into my life, everything changed. You are my favorite hello and my hardest goodbye. This is my heart, in words, just for you…</p>
+    </div>
+    <!-- Front body -->
+    <div class="envelope-body"></div>
+    <!-- Flap -->
+    <div class="envelope-flap"></div>
+    <!-- Seal -->
+    <div class="heart-seal">❤️</div>
+  </div>
+
+  <p class="tap-hint">
+    <iconify-icon icon="lucide:mouse-pointer-click" width="16" class="mr-1 inline-block align-middle"></iconify-icon>
+    Tap the envelope
+  </p>
+</div>
+
+<!-- ═══ MAIN CONTENT ═══ -->
+<div id="main-content">
+
+  <!-- Hero -->
+  <section class="relative min-h-screen flex items-center justify-center px-6 overflow-hidden">
+    <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+      <div class="w-[600px] h-[600px] rounded-full bg-blush-600/5 blur-[150px]"></div>
+    </div>
+    <div class="absolute top-20 right-20 w-[300px] h-[300px] rounded-full bg-rose-800/10 blur-[100px] pointer-events-none"></div>
+    <div class="relative z-10 text-center max-w-4xl mx-auto pt-20">
+      <p class="text-blush-400/70 text-xs tracking-[0.25em] uppercase mb-6 fade-section">A love letter written in the stars</p>
+      <h1 class="font-serif text-5xl sm:text-7xl lg:text-8xl font-bold tracking-tight leading-[1.05] mb-8 fade-section">
+        <span class="text-blush-200 glow-text">You Are</span><br>
+        <span class="bg-gradient-to-r from-blush-300 via-blush-400 to-gold-400 bg-clip-text text-transparent">My Everything</span>
+      </h1>
+      <p class="text-gray-400 text-lg sm:text-xl font-light leading-relaxed max-w-2xl mx-auto mb-10 fade-section">
+        In a world of billions, my soul found its home in you. Every heartbeat whispers your name, and every breath is a thank you for your existence.
+      </p>
+      <a href="#story" class="inline-flex items-center gap-2 text-blush-400 text-sm tracking-wider uppercase hover:text-blush-300 transition-colors duration-300 fade-section">
+        <span>Read Our Story</span>
+        <iconify-icon icon="lucide:heart" width="16"></iconify-icon>
+      </a>
+    </div>
+    <div class="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 text-blush-400/40">
+      <span class="text-[10px] tracking-[0.2em] uppercase">Scroll</span>
+      <iconify-icon icon="lucide:chevron-down" width="16" class="animate-bounce"></iconify-icon>
+    </div>
+  </section>
+
+  <div class="romantic-divider"><div class="line"></div><iconify-icon icon="lucide:heart"></iconify-icon><div class="line"></div></div>
+
+  <!-- Photos -->
+  <section class="px-6 pb-20 max-w-6xl mx-auto">
+    <div class="text-center mb-16 fade-section">
+      <p class="text-blush-400/60 text-xs tracking-[0.25em] uppercase mb-3">Moments I Cherish</p>
+      <h2 class="font-serif text-3xl sm:text-5xl text-blush-200">Every Picture Tells Our Story</h2>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div class="photo-card aspect-[4/5] fade-section">
+        <img src="pic-of-gf1.jpg" alt="">
+      </div>
+      <div class="photo-card aspect-[4/5] fade-section sm:translate-y-8">
+        <img src="pic-of-gf2.jpg" alt="">
+      </div>
+      <div class="photo-card aspect-[4/5] fade-section">
+        <img src="pic-of-gf4.jpg" alt="Starry night">
+      </div>
+    </div>
+  </section>
+
+  <div class="romantic-divider"><div class="line"></div><iconify-icon icon="lucide:sparkles"></iconify-icon><div class="line"></div></div>
+
+  <!-- Reasons -->
+  <section class="px-6 py-20 max-w-5xl mx-auto">
+    <div class="text-center mb-16 fade-section">
+      <p class="text-blush-400/60 text-xs tracking-[0.25em] uppercase mb-3">From My Heart</p>
+      <h2 class="font-serif text-3xl sm:text-5xl text-blush-200">Why I Love You</h2>
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div class="reason-card fade-section">
+        <iconify-icon icon="lucide:smile" width="28" class="text-blush-400 mb-4 block"></iconify-icon>
+        <h3 class="font-serif text-xl text-blush-200 mb-3">Your Smile</h3>
+        <p class="text-gray-400 font-light leading-relaxed text-sm">Your smile is my favorite thing in the entire world. It's the kind of smile that makes the sun jealous and the stars want to come out early.</p>
+      </div>
+      <div class="reason-card fade-section">
+        <iconify-icon icon="lucide:eye" width="28" class="text-blush-400 mb-4 block"></iconify-icon>
+        <h3 class="font-serif text-xl text-blush-200 mb-3">Your Eyes</h3>
+        <p class="text-gray-400 font-light leading-relaxed text-sm">I could get lost in your eyes forever. They hold galaxies of warmth, kindness, and a magic that makes everything feel like it'll be alright.</p>
+      </div>
+      <div class="reason-card fade-section">
+        <iconify-icon icon="lucide:laugh" width="28" class="text-blush-400 mb-4 block"></iconify-icon>
+        <h3 class="font-serif text-xl text-blush-200 mb-3">Your Laugh</h3>
+        <p class="text-gray-400 font-light leading-relaxed text-sm">Your laugh is the melody I want on repeat. It fills every room with a joy that's contagious, and I'd do anything just to hear it one more time.</p>
+      </div>
+      <div class="reason-card fade-section">
+        <iconify-icon icon="lucide:shield-check" width="28" class="text-blush-400 mb-4 block"></iconify-icon>
+        <h3 class="font-serif text-xl text-blush-200 mb-3">Your Heart</h3>
+        <p class="text-gray-400 font-light leading-relaxed text-sm">The way you care about everyone around you, the way you love so fiercely and deeply — it makes me the luckiest person alive to be loved by you.</p>
+      </div>
+      <div class="reason-card fade-section">
+        <iconify-icon icon="lucide:brain" width="28" class="text-blush-400 mb-4 block"></iconify-icon>
+        <h3 class="font-serif text-xl text-blush-200 mb-3">Your Mind</h3>
+        <p class="text-gray-400 font-light leading-relaxed text-sm">Every conversation with you makes me see the world differently. Your thoughts, your curiosity, your brilliance — I'm endlessly fascinated by you.</p>
+      </div>
+      <div class="reason-card fade-section">
+        <iconify-icon icon="lucide:home" width="28" class="text-blush-400 mb-4 block"></iconify-icon>
+        <h3 class="font-serif text-xl text-blush-200 mb-3">You're Home</h3>
+        <p class="text-gray-400 font-light leading-relaxed text-sm">No matter where I am, when I'm with you, I'm home. You are my safe place, my comfort, and the peace I never knew I needed.</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="romantic-divider"><div class="line"></div><iconify-icon icon="lucide:heart"></iconify-icon><div class="line"></div></div>
+
+  <!-- Quote -->
+  <section class="px-6 py-20 max-w-3xl mx-auto text-center fade-section">
+    <iconify-icon icon="lucide:quote" width="40" class="text-blush-600 mb-6 block mx-auto"></iconify-icon>
+    <blockquote class="font-serif text-2xl sm:text-3xl text-blush-200/90 italic leading-relaxed mb-6">
+      "I have found the one whom my soul loves, and I will never let go."
+    </blockquote>
+    <p class="text-blush-400/50 text-sm tracking-widest uppercase">— Song of Solomon 3:4</p>
+  </section>
+
+  <div class="romantic-divider"><div class="line"></div><iconify-icon icon="lucide:sparkles"></iconify-icon><div class="line"></div></div>
+
+  <!-- Love Letter -->
+  <section class="px-6 py-20 max-w-3xl mx-auto fade-section">
+    <div class="bg-gradient-to-br from-blush-600/10 to-rose-800/10 border border-blush-600/10 rounded-2xl p-8 sm:p-12 relative overflow-hidden">
+      <div class="absolute top-4 right-6 text-blush-600/20 font-serif text-8xl leading-none">"</div>
+      <p class="text-blush-400/60 text-xs tracking-[0.25em] uppercase mb-6">A letter from my heart</p>
+      <div class="font-serif text-blush-200/90 text-lg sm:text-xl italic leading-loose space-y-4">
+        <p>My love,</p>
+        <p>There are moments in life that change everything — and meeting you was the most beautiful of them all. You didn't just walk into my life; you danced into it, and suddenly everything had rhythm, color, and meaning.</p>
+        <p>I love the way you scrunch your nose when you laugh. I love how passionate you get about the things you care about. I love how you make the ordinary feel extraordinary.</p>
+        <p>You are not just my crush anymore — you are the poem I never knew how to write, the song I always wanted to sing, the dream I never want to wake up from.</p>
+        <p>Forever yours, with all my heart ❤️</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="romantic-divider"><div class="line"></div><iconify-icon icon="lucide:heart"></iconify-icon><div class="line"></div></div>
+
+  <!-- Photo + Promise -->
+  <section class="px-6 py-20 max-w-6xl mx-auto">
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+      <div class="photo-card aspect-square fade-section">
+        <img src="go jounjung 3.jpg" alt="">
+        <div class="overlay"><p class="font-serif text-blush-200 text-lg italic">You make every day bloom 🌸</p></div>
+      </div>
+      <div class="fade-section">
+        <p class="text-blush-400/60 text-xs tracking-[0.25em] uppercase mb-4">A promise</p>
+        <h2 class="font-serif text-3xl sm:text-4xl text-blush-200 leading-snug mb-6 glow-text">
+          I promise to love you on the hard days, laugh with you on the good ones, and hold your hand through all the in-betweens.
+        </h2>
+        <p class="text-gray-400 font-light leading-relaxed">
+          You deserve the world, and while I can't give you that, I promise to give you my world — every single piece of it, for as long as you'll have me.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <div class="romantic-divider"><div class="line"></div><iconify-icon icon="lucide:sparkles"></iconify-icon><div class="line"></div></div>
+
+  <!-- Final Proposal -->
+  <section class="px-6 py-32 max-w-3xl mx-auto text-center" id="proposal">
+    <div class="fade-section">
+      <div class="text-6xl mb-8 animate-pulse">💍</div>
+      <p class="text-blush-400/60 text-xs tracking-[0.25em] uppercase mb-4">The biggest question</p>
+      <h2 class="font-serif text-4xl sm:text-6xl lg:text-7xl text-blush-200 glow-text leading-tight mb-6">
+        Will You Be<br>
+        <span class="bg-gradient-to-r from-blush-300 via-blush-400 to-gold-400 bg-clip-text text-transparent">Mine?</span>
+      </h2>
+      <p class="text-gray-400 font-light text-lg leading-relaxed max-w-xl mx-auto mb-12">
+        You don't have to answer now. You don't have to say the words. Just know that my heart is yours — completely, hopelessly, wonderfully yours.
+      </p>
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
+        <button class="proposal-btn" onclick="sayYes()">
+          <iconify-icon icon="lucide:heart" width="20"></iconify-icon>
+          Yes, Forever!
+        </button>
+        <button id="maybeBtn" class="px-8 py-4 rounded-full border border-blush-600/30 text-blush-400 text-sm tracking-wider hover:bg-blush-600/10 transition-all duration-300" onclick="sayMaybe()">
+          Let Me Think… 💭
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <footer class="border-t border-white/5 py-12 px-6 text-center">
+    <p class="text-gray-500 text-xs tracking-widest uppercase">Made with ❤️ just for you</p>
+    <p class="text-blush-600/40 text-xs mt-2">© Forever & Always</p>
+  </footer>
+</div>
+
+<!-- ═══ CELEBRATION ═══ -->
+<div id="celebration">
+  <div id="confetti-container" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
+  <div class="relative z-10">
+    <div class="text-8xl mb-6">🎉💖🎉</div>
+    <h2 class="font-serif text-4xl sm:text-6xl text-blush-200 glow-text mb-4">You Said Yes!</h2>
+    <p class="font-serif text-xl sm:text-2xl text-blush-300/80 italic mb-8">My heart just did a thousand backflips 💕</p>
+    <p class="text-gray-400 font-light max-w-md mx-auto leading-relaxed mb-10">
+      This is the start of our most beautiful chapter. I promise to make every moment worth your while, every day a little brighter, and every hug a little warmer.
+    </p>
+    <div class="text-4xl">❤️🧡💛💚💙💜🤎🖤🤍</div>
+  </div>
+</div>
+
+<script>
+  // Floating hearts
+  (function(){
+    const c=document.getElementById('floatingHearts');
+    const h=['♥','♡','❤','💕','💗'];
+    for(let i=0;i<20;i++){
+      const e=document.createElement('span');
+      e.className='fh';
+      e.textContent=h[Math.floor(Math.random()*h.length)];
+      e.style.left=Math.random()*100+'%';
+      e.style.fontSize=(12+Math.random()*24)+'px';
+      e.style.animationDuration=(8+Math.random()*12)+'s';
+      e.style.animationDelay=(Math.random()*10)+'s';
+      c.appendChild(e);
+    }
+  })();
+
+  // Envelope
+  let envelopeOpened=false;
+  function openEnvelope(){
+    if(envelopeOpened)return;
+    envelopeOpened=true;
+    document.getElementById('envelope').classList.add('opened');
+
+    // Wait for letter to fully emerge, then fade scene
+    setTimeout(()=>{
+      document.getElementById('envelope-scene').classList.add('fade-out');
+    },2800);
+    setTimeout(()=>{
+      document.getElementById('envelope-scene').style.display='none';
+      document.getElementById('main-content').classList.add('visible');
+      initScrollObserver();
+    },3800);
+  }
+
+  // Scroll observer
+  function initScrollObserver(){
+    const s=document.querySelectorAll('.fade-section');
+    const o=new IntersectionObserver(e=>{
+      e.forEach(en=>{if(en.isIntersecting)en.target.classList.add('in-view')});
+    },{threshold:.1,rootMargin:'0px 0px -50px 0px'});
+    s.forEach(el=>o.observe(el));
+  }
+
+  // Say Yes
+  function sayYes(){
+    document.getElementById('celebration').classList.add('active');
+    launchConfetti();
+  }
+  function launchConfetti(){
+    const c=document.getElementById('confetti-container');
+    const colors=['#e63970','#f76d8e','#ff8fab','#ffc2d1','#f5c542','#ff6b6b','#ee82ee','#ff69b4','#ffd700'];
+    for(let i=0;i<120;i++){
+      const p=document.createElement('div');
+      p.className='confetti-piece';
+      p.style.left=Math.random()*100+'%';
+      p.style.background=colors[Math.floor(Math.random()*colors.length)];
+      p.style.animationDuration=(2+Math.random()*3)+'s';
+      p.style.animationDelay=Math.random()*2+'s';
+      p.style.width=(6+Math.random()*8)+'px';
+      p.style.height=(6+Math.random()*8)+'px';
+      p.style.borderRadius=Math.random()>.5?'50%':'2px';
+      c.appendChild(p);
+    }
+    setTimeout(()=>{c.innerHTML=''},6000);
+  }
+
+  // Say Maybe
+  let maybeCount=0;
+  const maybeResponses=[
+    "That's okay, I'll wait forever 💕",
+    "Still thinking? I'll still be here 😊",
+    "Take all the time you need ❤️",
+    "Here's a hint: the answer should be YES! 😏",
+    "I LOVE YOU! Just say yes already! 💖✨"
+  ];
+  function sayMaybe(){
+    const btn=document.getElementById('maybeBtn');
+    const orig='Let Me Think… 💭';
+    btn.textContent=maybeResponses[Math.min(maybeCount,maybeResponses.length-1)];
+    maybeCount++;
+    const yesBtn=document.querySelector('.proposal-btn');
+    yesBtn.style.transform='scale('+(1+maybeCount*.08)+')';
+    setTimeout(()=>{btn.textContent=orig},2500);
+  }
+
+  // Smooth scroll
+  document.addEventListener('click',e=>{
+    const a=e.target.closest('a[href^="#"]');
+    if(a){e.preventDefault();const t=document.querySelector(a.getAttribute('href'));if(t)t.scrollIntoView({behavior:'smooth'})}
+  });
+</script>
+</body>
+</html>
